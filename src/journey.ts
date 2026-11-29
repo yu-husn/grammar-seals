@@ -2,9 +2,9 @@ import {journeySections,sectionGrade,type GradeBook,type SectionId} from './grad
 import type {StageId} from './stageProgress';
 
 export const journeyOrder=journeySections.map(s=>s.id);
-export function canEnterSection(cleared:readonly SectionId[],id:SectionId){
+export function canEnterSection(cleared:readonly SectionId[],id:SectionId,teacherMode=false){
  const index=journeyOrder.indexOf(id);
- return index>=0&&journeyOrder.slice(0,index).every(previous=>cleared.includes(previous));
+ return index>=0&&(teacherMode||journeyOrder.slice(0,index).every(previous=>cleared.includes(previous)));
 }
 export function nextJourneySection(cleared:readonly SectionId[]){return journeyOrder.find(id=>!cleared.includes(id))??null}
 export function migrateJourney(raw:unknown,grades:GradeBook,passed:StageId[],unlocked:number):SectionId[]{
