@@ -1,4 +1,5 @@
 .teacher-access{padding:16px;margin:18px 0;background:#173b48;border:1px solid #8fa5ad;color:#eef5f8;font-family:var(--font-ui)}
+.teacher-access.teacher-code-entry{padding:0;background:transparent;border:0}.teacher-code-entry input{min-height:48px;width:100%;box-sizing:border-box}.teacher-code-entry input::placeholder{color:#d0dee5;opacity:1}
 .teacher-access h2{font-size:22px;margin:0 0 12px;color:#efd093}.teacher-access p{font-size:16px;line-height:1.6;margin:10px 0}.teacher-access label{display:block;margin-bottom:8px;font-size:18px}
 .teacher-code-row{display:flex;gap:8px;flex-wrap:wrap}.teacher-code-row input{flex:1;min-width:0;width:100px;background:#102b38;color:#f3f6f9;border:1px solid #94adb5;padding:10px;font:500 18px/1.4 var(--font-ui)}.teacher-access button,.teacher-preview-bar button{min-height:44px;font:700 16px/1.5 var(--font-ui);padding:10px 12px}
 .teacher-stage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.teacher-stage-grid button{overflow-wrap:anywhere}.teacher-exit{margin-top:12px}
