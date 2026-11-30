@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createTrafficLoader,isTrafficLocation,readTrafficStats,trafficEndpoint,trafficPage} from '../src/traffic';
+import {createTrafficLoader,createWorkerTrafficLoader,isTrafficLocation,readTrafficStats,trafficEndpoint,trafficPage} from '../src/traffic';
 const production={hostname:'yu-husn.github.io',pathname:'/grammar-seals/',protocol:'https:'};
 test('traffic is limited to the production game, including its index alias',()=>{
  assert.ok(isTrafficLocation(production));assert.ok(isTrafficLocation({...production,pathname:'/grammar-seals/index.html'}));
@@ -27,4 +27,18 @@ test('network, HTTP and malformed responses fail safely without repeated increme
 });
 test('slow analytics times out without blocking game startup',async()=>{
  const loader=createTrafficLoader((async(_url,options)=>new Promise((_resolve,reject)=>options?.signal?.addEventListener('abort',()=>reject(new Error('aborted'))))) as typeof fetch,5);assert.deepEqual(await loader(production),{status:'unavailable'});
+});
+test('deadline settles even when fetch never responds or ignores abort',async()=>{
+ const loader=createTrafficLoader((()=>new Promise(()=>{})) as typeof fetch,5);assert.deepEqual(await loader(production),{status:'unavailable'});
+});
+test('oversized counter responses are rejected before JSON parsing',async()=>{
+ const loader=createTrafficLoader((async()=>new Response('x'.repeat(17000))) as typeof fetch);assert.deepEqual(await loader(production),{status:'unavailable'});
+});
+test('production counter shares one worker and terminates it on response',async()=>{
+ let made=0,sent=0,terminated=0;const worker={onmessage:null as Worker['onmessage'],onerror:null as Worker['onerror'],onmessageerror:null as Worker['onmessageerror'],postMessage:()=>{sent++},terminate:()=>{terminated++}};
+ const loader=createWorkerTrafficLoader(()=>{made++;return worker as unknown as Worker});assert.deepEqual(await loader({...production,hostname:'localhost'}),{status:'preview'});assert.equal(made,0);const a=loader(production),b=loader(production);assert.equal(a,b);worker.onmessage!.call(worker as unknown as Worker,new MessageEvent('message',{data:{status:'ready',visitors:42}}));assert.deepEqual(await a,{status:'ready',visitors:42});assert.equal(made,1);assert.equal(sent,1);assert.equal(terminated,1);assert.equal(worker.onmessage,null);assert.equal(await loader(production),await a);
+});
+test('blocked, broken and stalled workers never reject or retry',async()=>{
+ assert.deepEqual(await createWorkerTrafficLoader(()=>{throw Error('Worker blocked')})(production),{status:'unavailable'});
+ for(const mode of ['timeout','error','malformed']){let terminated=0;const worker={onmessage:null as Worker['onmessage'],onerror:null as Worker['onerror'],onmessageerror:null as Worker['onmessageerror'],postMessage:()=>{},terminate:()=>{terminated++}};const loader=createWorkerTrafficLoader(()=>worker as unknown as Worker,5),promise=loader(production);if(mode==='error')worker.onerror!.call(worker as unknown as Worker,new Event('error') as ErrorEvent);if(mode==='malformed')worker.onmessage!.call(worker as unknown as Worker,new MessageEvent('message',{data:{status:'ready',visitors:'<img>'}}));assert.deepEqual(await promise,{status:'unavailable'});assert.equal(terminated,1);assert.equal(await loader(production),await promise)}
 });
